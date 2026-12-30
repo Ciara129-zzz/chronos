@@ -1,0 +1,760 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronos | Stopwatch</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: #101522;
+    color: #edf1ff;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+}
+
+.container {
+    width: 100%;
+    max-width: 650px;
+    background: #1a2233;
+    border: 1px solid #34415b;
+    border-radius: 22px;
+    padding: 30px;
+    text-align: center;
+    box-shadow: 0 15px 50px #0005;
+}
+
+h1 {
+    letter-spacing: 5px;
+    color: #a9c4ff;
+}
+
+.subtitle {
+    color: #91a0bc;
+    margin-bottom: 25px;
+}
+
+.panel {
+    background: #111a2b;
+    border-radius: 15px;
+    padding: 20px;
+    margin: 15px 0;
+}
+
+.date-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.detail {
+    text-align: left;
+    padding: 10px;
+    background: #202b40;
+    border-radius: 9px;
+}
+
+.detail span {
+    display: block;
+    color: #91a0bc;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.detail strong {
+    font-size: 16px;
+}
+
+#clock {
+    font-size: clamp(32px, 8vw, 48px);
+    color: #b8d1ff;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+}
+
+#stopwatch {
+    font-size: clamp(42px, 10vw, 65px);
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
+    margin: 15px 0;
+    color: #ffffff;
+}
+
+#milliseconds {
+    color: #a9c4ff;
+    font-size: 24px;
+}
+
+input, button {
+    border: none;
+    border-radius: 9px;
+    padding: 13px;
+    font-size: 15px;
+}
+
+input {
+    width: 85px;
+    background: #27344c;
+    color: white;
+    margin: 5px;
+}
+
+button {
+    cursor: pointer;
+    font-weight: bold;
+    margin: 5px;
+    background: #354a70;
+    color: white;
+    transition: 0.2s;
+}
+
+button:hover {
+    filter: brightness(1.25);
+}
+
+.start {
+    background: #4269a9;
+}
+
+.reset {
+    background: #39445a;
+}
+
+.stop {
+    background: #a33d52;
+}
+
+.progress-track {
+    height: 10px;
+    background: #303b50;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+
+#progress {
+    width: 0%;
+    height: 100%;
+    background: #83aaff;
+    transition: width 0.1s linear;
+}
+
+#status {
+    color: #a9c4ff;
+    min-height: 22px;
+}
+
+#alarm {
+    display: none;
+    background: #642e42;
+    border: 1px solid #d36b83;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 20px;
+    animation: pulse 1s infinite alternate;
+}
+
+@keyframes pulse {
+    from { opacity: 0.7; }
+    to { opacity: 1; }
+}
+
+.hidden {
+    display: none;
+}
+
+@media(max-width: 450px) {
+    .container {
+        padding: 18px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>CHRONOS</h1>
+    <p class="subtitle">A date, time & stopwatch dashboard</p>
+
+    <!-- DATE INFORMATION -->
+
+    <div class="panel">
+        <h2>Today's Information</h2>
+        <div id="clock">00:00:00</div>
+        <p id="fullDate"></p>
+
+        <div class="date-info">
+            <div class="detail">
+                <span>DAY OF YEAR</span>
+                <strong id="dayYear"></strong>
+            </div>
+
+            <div class="detail">
+                <span>WEEK NUMBER</span>
+                <strong id="weekNumber"></strong>
+            </div>
+
+            <div class="detail">
+                <span>LEAP YEAR</span>
+                <strong id="leapYear"></strong>
+            </div>
+
+            <div class="detail">
+                <span>DAYS LEFT THIS YEAR</span>
+                <strong id="daysLeft"></strong>
+            </div>
+
+            <div class="detail">
+                <span>TIME ZONE</span>
+                <strong id="timezone"></strong>
+            </div>
+
+            <div class="detail">
+                <span>UTC OFFSET</span>
+                <strong id="utcOffset"></strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- START MENU -->
+
+    <div id="startMenu" class="panel">
+        <h2>Configure Session</h2>
+        <p>Select how long your stopwatch should run.</p>
+
+        <label>
+            Hours
+            <input type="number" id="hours"
+                   min="0" max="99" value="0">
+        </label>
+
+        <label>
+            Minutes
+            <input type="number" id="minutes"
+                   min="0" max="59" value="40">
+        </label>
+
+        <label>
+            Seconds
+            <input type="number" id="seconds"
+                   min="0" max="59" value="0">
+        </label>
+
+        <br><br>
+
+        <button class="start" onclick="startSession()">
+            START SESSION
+        </button>
+    </div>
+
+    <!-- STOPWATCH -->
+
+    <div id="watchPanel" class="panel hidden">
+
+        <h2>STOPWATCH</h2>
+
+        <div id="stopwatch">
+            00:00:00
+            <span id="milliseconds">.000</span>
+        </div>
+
+        <p>Time remaining: <strong id="remaining">40:00</strong></p>
+
+        <div class="progress-track">
+            <div id="progress"></div>
+        </div>
+
+        <p id="status">Ready.</p>
+
+        <button class="start" onclick="pauseResume()"
+                id="pauseButton">PAUSE</button>
+
+        <button class="reset" onclick="resetSession()">
+            RESET
+        </button>
+
+    </div>
+
+    <!-- ALARM -->
+
+    <div id="alarm">
+        <h2>⏰ SESSION COMPLETE!</h2>
+        <p>Your selected duration has elapsed.</p>
+        <button class="stop" onclick="stopAlarm()">
+            STOP ALARM
+        </button>
+    </div>
+
+</div>
+
+<script>
+
+// =====================================
+// 1. DATE AND TIME INFORMATION
+// =====================================
+
+function updateDateInfo() {
+
+    const now = new Date();
+
+    const year = now.getFullYear();
+
+    const startOfYear = new Date(year, 0, 1);
+
+    const endOfYear = new Date(year + 1, 0, 1);
+
+    const dayNumber = Math.floor(
+        (now - startOfYear) / 86400000
+    ) + 1;
+
+    const daysInYear = Math.round(
+        (endOfYear - startOfYear) / 86400000
+    );
+
+    const isLeapYear =
+        daysInYear === 366;
+
+    const firstThursday = new Date(year, 0, 4);
+
+    const dayOfWeek =
+        firstThursday.getDay() || 7;
+
+    const firstMonday = new Date(firstThursday);
+
+    firstMonday.setDate(
+        firstThursday.getDate() - dayOfWeek + 1
+    );
+
+    const currentDay = new Date(
+        year, now.getMonth(), now.getDate()
+    );
+
+    const weekNumber = Math.ceil(
+        ((currentDay - firstMonday) / 86400000 + 1) / 7
+    );
+
+    document.getElementById("clock").textContent =
+        now.toLocaleTimeString("en-AU");
+
+    document.getElementById("fullDate").textContent =
+        now.toLocaleDateString("en-AU", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+    document.getElementById("dayYear").textContent =
+        `${dayNumber} / ${daysInYear}`;
+
+    document.getElementById("weekNumber").textContent =
+        weekNumber;
+
+    document.getElementById("leapYear").textContent =
+        isLeapYear ? "Yes" : "No";
+
+    document.getElementById("daysLeft").textContent =
+        daysInYear - dayNumber;
+
+    document.getElementById("timezone").textContent =
+        Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    document.getElementById("utcOffset").textContent =
+        "UTC" + (
+            -now.getTimezoneOffset() / 60 >= 0 ? "+" : ""
+        ) + (-now.getTimezoneOffset() / 60);
+
+}
+
+updateDateInfo();
+
+setInterval(updateDateInfo, 1000);
+
+
+// =====================================
+// 2. STOPWATCH VARIABLES
+// =====================================
+
+let startTime = 0;
+let elapsed = 0;
+let duration = 40 * 60 * 1000;
+
+let running = false;
+let paused = false;
+let animationFrame = null;
+
+let audioContext = null;
+let alarmInterval = null;
+
+
+// =====================================
+// 3. FORMAT TIME
+// =====================================
+
+function formatTime(ms) {
+
+    const totalMilliseconds = Math.floor(ms);
+
+    const hours = Math.floor(
+        totalMilliseconds / 3600000
+    );
+
+    const minutes = Math.floor(
+        (totalMilliseconds % 3600000) / 60000
+    );
+
+    const seconds = Math.floor(
+        (totalMilliseconds % 60000) / 1000
+    );
+
+    const milliseconds =
+        totalMilliseconds % 1000;
+
+    return {
+        main:
+            String(hours).padStart(2, "0") + ":" +
+            String(minutes).padStart(2, "0") + ":" +
+            String(seconds).padStart(2, "0"),
+
+        ms: String(milliseconds).padStart(3, "0")
+    };
+}
+
+
+// =====================================
+// 4. START SESSION
+// =====================================
+
+async function startSession() {
+
+    if (running || paused) return;
+
+    const h = Number(document.getElementById("hours").value);
+    const m = Number(document.getElementById("minutes").value);
+    const s = Number(document.getElementById("seconds").value);
+
+    if (
+        !Number.isInteger(h) ||
+        !Number.isInteger(m) ||
+        !Number.isInteger(s) ||
+        h < 0 || h > 99 ||
+        m < 0 || m > 59 ||
+        s < 0 || s > 59
+    ) {
+        alert("Please enter a valid duration.");
+        return;
+    }
+
+    duration = (h * 3600 + m * 60 + s) * 1000;
+
+    if (duration <= 0) {
+        alert("Please select a duration greater than zero.");
+        return;
+    }
+
+    // Browsers require user interaction before audio.
+
+    const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+    if (AudioContextClass) {
+        audioContext = new AudioContextClass();
+
+        if (audioContext.state === "suspended") {
+            await audioContext.resume();
+        }
+    }
+
+    elapsed = 0;
+    startTime = performance.now();
+    running = true;
+    paused = false;
+
+    document.getElementById("startMenu")
+        .classList.add("hidden");
+
+    document.getElementById("watchPanel")
+        .classList.remove("hidden");
+
+    document.getElementById("alarm")
+        .style.display = "none";
+
+    document.getElementById("status").textContent =
+        "Session running.";
+
+    document.getElementById("pauseButton").textContent =
+        "PAUSE";
+
+    updateStopwatch();
+
+}
+
+
+// =====================================
+// 5. LIVE STOPWATCH
+// =====================================
+
+function updateStopwatch() {
+
+    if (!running) return;
+
+    elapsed = performance.now() - startTime;
+
+    const time = formatTime(elapsed);
+
+    document.getElementById("stopwatch").childNodes[0]
+        .textContent = time.main;
+
+    document.getElementById("milliseconds").textContent =
+        "." + time.ms;
+
+    const remaining = Math.max(0, duration - elapsed);
+
+    const remainingTime = formatTime(remaining);
+
+    document.getElementById("remaining").textContent =
+        remainingTime.main;
+
+    const percentage = Math.min(
+        100, (elapsed / duration) * 100
+    );
+
+    document.getElementById("progress").style.width =
+        percentage + "%";
+
+    if (elapsed >= duration) {
+        finishSession();
+        return;
+    }
+
+    animationFrame = requestAnimationFrame(updateStopwatch);
+
+}
+
+
+// =====================================
+// 6. PAUSE AND RESUME
+// =====================================
+
+function pauseResume() {
+
+    if (running) {
+
+        elapsed = performance.now() - startTime;
+
+        running = false;
+        paused = true;
+
+        cancelAnimationFrame(animationFrame);
+
+        document.getElementById("pauseButton").textContent =
+            "RESUME";
+
+        document.getElementById("status").textContent =
+            "Session paused.";
+
+    } else if (paused) {
+
+        startTime = performance.now() - elapsed;
+
+        running = true;
+        paused = false;
+
+        document.getElementById("pauseButton").textContent =
+            "PAUSE";
+
+        document.getElementById("status").textContent =
+            "Session running.";
+
+        updateStopwatch();
+
+    }
+
+}
+
+
+// =====================================
+// 7. RESET
+// =====================================
+
+function resetSession() {
+
+    running = false;
+    paused = false;
+
+    cancelAnimationFrame(animationFrame);
+
+    stopAlarm();
+
+    elapsed = 0;
+
+    document.getElementById("watchPanel")
+        .classList.add("hidden");
+
+    document.getElementById("startMenu")
+        .classList.remove("hidden");
+
+    document.getElementById("progress").style.width =
+        "0%";
+
+    document.getElementById("stopwatch").childNodes[0]
+        .textContent = "00:00:00";
+
+    document.getElementById("milliseconds").textContent =
+        ".000";
+
+    document.getElementById("remaining").textContent =
+        "00:00:00";
+
+    document.getElementById("status").textContent =
+        "Ready.";
+
+}
+
+
+// =====================================
+// 8. WEB AUDIO API RINGTONE
+// =====================================
+
+function playTone(frequency, durationMs) {
+
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+
+    const gain = audioContext.createGain();
+
+    oscillator.type = "sine";
+
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(
+        0.0001, audioContext.currentTime
+    );
+
+    gain.gain.exponentialRampToValueAtTime(
+        0.2, audioContext.currentTime + 0.03
+    );
+
+    gain.gain.setTargetAtTime(
+        0.0001,
+        audioContext.currentTime + durationMs / 1000 - 0.05,
+        0.03
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+
+    oscillator.stop(
+        audioContext.currentTime + durationMs / 1000
+    );
+
+}
+
+
+// A little two-tone digital ringtone.
+
+function ringtone() {
+
+    playTone(880, 250);
+
+    setTimeout(() => playTone(1174, 250), 300);
+
+    setTimeout(() => playTone(880, 250), 600);
+
+    setTimeout(() => playTone(1174, 400), 900);
+
+}
+
+
+// =====================================
+// 9. FINISH SESSION
+// =====================================
+
+function finishSession() {
+
+    running = false;
+    paused = false;
+
+    cancelAnimationFrame(animationFrame);
+
+    elapsed = duration;
+
+    const finalTime = formatTime(elapsed);
+
+    document.getElementById("stopwatch").childNodes[0]
+        .textContent = finalTime.main;
+
+    document.getElementById("milliseconds").textContent =
+        "." + finalTime.ms;
+
+    document.getElementById("remaining").textContent =
+        "00:00:00";
+
+    document.getElementById("progress").style.width =
+        "100%";
+
+    document.getElementById("status").textContent =
+        "Session complete!";
+
+    document.getElementById("pauseButton").disabled =
+        true;
+
+    document.getElementById("alarm").style.display =
+        "block";
+
+    if (navigator.vibrate) {
+        navigator.vibrate([300, 150, 300]);
+    }
+
+    ringtone();
+
+    alarmInterval = setInterval(ringtone, 1800);
+
+}
+
+
+// =====================================
+// 10. STOP ALARM
+// =====================================
+
+function stopAlarm() {
+
+    clearInterval(alarmInterval);
+
+    alarmInterval = null;
+
+    if (navigator.vibrate) {
+        navigator.vibrate(0);
+    }
+
+    document.getElementById("alarm").style.display =
+        "none";
+
+    document.getElementById("pauseButton").disabled =
+        false;
+
+    document.getElementById("status").textContent =
+        "Session finished.";
+
+}
+
+</script>
+
+</body>
+</html>
